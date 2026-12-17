@@ -130,6 +130,16 @@ interface ImageResult {
                 </p>
               </div>
 
+              <!-- Item details: age, make, model, colour, year, serial (hidden until opened) -->
+              <div class="item-details-box">
+                <button type="button" class="item-details-toggle" (click)="showItemDetails = !showItemDetails"
+                        [attr.aria-expanded]="showItemDetails">
+                  <span class="section-chevron" [class.open]="showItemDetails">▼</span>
+                  <span class="item-details-title">Item details</span>
+                  <span class="item-details-summary" *ngIf="!showItemDetails">{{ itemDetailsSummary || 'age, make, model, colour, year, serial number' }}</span>
+                </button>
+                <div class="item-details-body" *ngIf="showItemDetails">
+
               <div class="form-group">
                 <label for="ageOfItem">Age of Item</label>
                 <select id="ageOfItem" formControlName="ageOfItem">
@@ -163,6 +173,8 @@ interface ImageResult {
                 <div class="form-group item-details-full">
                   <label>Serial Number</label>
                   <input type="text" [(ngModel)]="additionalDetails.serialNumber" [ngModelOptions]="{standalone: true}" placeholder="e.g. SN123456789">
+                </div>
+              </div>
                 </div>
               </div>
 
@@ -826,6 +838,22 @@ interface ImageResult {
     .img-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     /* Item details grid */
+    .item-details-box {
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+      margin-bottom: 1.5rem; background: rgba(255,255,255,0.02);
+    }
+    .item-details-toggle {
+      width: 100%; display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.7rem 1rem; background: none; border: none; cursor: pointer;
+      color: white; text-align: left; border-radius: 10px;
+    }
+    .item-details-toggle:hover { background: rgba(255,255,255,0.05); }
+    .item-details-title { font-weight: 500; color: rgba(255,255,255,0.8); white-space: nowrap; }
+    .item-details-summary {
+      font-size: 0.82rem; color: rgba(255,255,255,0.4);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+    }
+    .item-details-body { padding: 0.75rem 1rem 0; border-top: 1px solid rgba(255,255,255,0.06); }
     .item-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
     .item-details-full { grid-column: 1 / -1; }
     @media (max-width: 480px) { .item-details-grid { grid-template-columns: 1fr; } .item-details-full { grid-column: 1; } }
@@ -881,6 +909,21 @@ export class RepairFormComponent implements OnInit, OnDestroy {
   sectionsOpen = { session: true, item: true, visitor: true, repairer: true, pat: true, outcome: true };
 
   get isElectrical(): boolean { return isElectricalCategory(this.repairForm.get('category')?.value); }
+
+  /** Age, make, model, colour, year and serial number — collapsed when the form opens. */
+  showItemDetails = false;
+
+  /** Short summary of filled-in item details, shown while the group is collapsed. */
+  get itemDetailsSummary(): string {
+    const d = this.additionalDetails;
+    const age = this.repairForm?.get('ageOfItem')?.value;
+    return [
+      age && `${age} yrs old`,
+      d.make, d.model, d.colour,
+      d.yearOfManufacture && `made ${d.yearOfManufacture}`,
+      d.serialNumber && `S/N ${d.serialNumber}`,
+    ].filter(Boolean).join(' · ');
+  }
 
   toggleSection(section: string) {
     (this.sectionsOpen as any)[section] = !(this.sectionsOpen as any)[section];
