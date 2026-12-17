@@ -519,11 +519,12 @@ interface ImageResult {
               ⚠️ Please enter a description to enable saving.
             </div>
             <div class="form-actions">
-              <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="isUploading">Cancel</button>
+              <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="isUploading || !hasChanges"
+                      [title]="hasChanges ? 'Discard your changes' : 'Nothing to cancel yet'">Cancel</button>
               <button *ngIf="isEdit && editItemId" type="button" class="btn-complete-item" (click)="goToComplete()" [disabled]="isUploading">
                 ✓ Complete
               </button>
-              <button type="submit" *ngIf="!isEdit || hasChanges" [disabled]="repairForm.invalid || isUploading" class="btn-submit">
+              <button type="submit" [disabled]="repairForm.invalid || isUploading || !hasChanges" class="btn-submit">
                 <span class="spinner" *ngIf="isUploading"></span>
                 {{ isUploading ? 'Saving Repair...' : (isEdit ? 'Save Changes' : 'Register Repair') }}
               </button>
@@ -1034,14 +1035,21 @@ export class RepairFormComponent implements OnInit, OnDestroy {
   private videoStream: MediaStream | null = null;
   private originalSnapshot = '';
 
+  /** True once anything on the form differs from how it was loaded (or, for a new item, from the blank form). */
   get hasChanges(): boolean {
-    if (!this.isEdit) return true;
+    if (!this.originalSnapshot) return false; // edited item still loading
     return this.getSnapshot() !== this.originalSnapshot;
   }
 
   private getSnapshot(): string {
+    const form = { ...this.repairForm.value };
+    if (!this.isEdit) {
+      // Session and item number are filled in automatically on a new item — not the volunteer's changes.
+      delete form.RCDay;
+      delete form.displayNumber;
+    }
     return JSON.stringify({
-      form: this.repairForm.value,
+      form,
       make: this.additionalDetails.make,
       model: this.additionalDetails.model,
       colour: this.additionalDetails.colour,
@@ -1138,6 +1146,8 @@ export class RepairFormComponent implements OnInit, OnDestroy {
       patResult: [''],
       RCDay: [defaultValue, Validators.required]
     });
+    // Baseline for a new item; an edited item resets this once it has loaded.
+    this.originalSnapshot = this.getSnapshot();
 
     this.repairForm.get('RCDay')?.valueChanges.subscribe(val => {
       if (val === '' || val === null || val === undefined) {
@@ -1207,6 +1217,7 @@ export class RepairFormComponent implements OnInit, OnDestroy {
     if (id) {
       this.isEdit = true;
       this.editItemId = id;
+      this.originalSnapshot = '';
 
       this.repairService.getRepairItems().subscribe(items => {
         const item = items.find(i => i.id === id);
