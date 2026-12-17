@@ -335,7 +335,7 @@ interface ImageResult {
           <!-- ── VISITOR ── -->
           <div class="form-section">
             <button type="button" class="section-hdr" (click)="toggleSection('visitor')">
-              <span class="section-hdr-left"><span class="section-ico">👤</span><span class="section-lbl">Visitor</span></span>
+              <span class="section-hdr-left"><span class="section-ico">👤</span><span class="section-lbl">Visitor</span><span class="section-summary" *ngIf="!sectionsOpen.visitor && visitorSummary">{{ visitorSummary }}</span></span>
               <span class="section-chevron" [class.open]="sectionsOpen.visitor">▼</span>
             </button>
             <div class="section-body" *ngIf="sectionsOpen.visitor">
@@ -370,7 +370,7 @@ interface ImageResult {
           <!-- ── REPAIRER ── -->
           <div class="form-section">
             <button type="button" class="section-hdr" (click)="toggleSection('repairer')">
-              <span class="section-hdr-left"><span class="section-ico">🛠️</span><span class="section-lbl">Repairer</span></span>
+              <span class="section-hdr-left"><span class="section-ico">🛠️</span><span class="section-lbl">Repairer</span><span class="section-summary" *ngIf="!sectionsOpen.repairer && repairerSummary">{{ repairerSummary }}</span></span>
               <span class="section-chevron" [class.open]="sectionsOpen.repairer">▼</span>
             </button>
             <div class="section-body" *ngIf="sectionsOpen.repairer">
@@ -428,7 +428,7 @@ interface ImageResult {
           <!-- ── PAT TEST (electrical only) ── -->
           <div class="form-section" *ngIf="isElectrical">
             <button type="button" class="section-hdr" (click)="toggleSection('pat')">
-              <span class="section-hdr-left"><span class="section-ico">⚡</span><span class="section-lbl">PAT Test</span></span>
+              <span class="section-hdr-left"><span class="section-ico">⚡</span><span class="section-lbl">PAT Test</span><span class="section-summary" *ngIf="!sectionsOpen.pat && patSummary">{{ patSummary }}</span></span>
               <span class="section-chevron" [class.open]="sectionsOpen.pat">▼</span>
             </button>
             <div class="section-body" *ngIf="sectionsOpen.pat">
@@ -580,6 +580,11 @@ interface ImageResult {
     .section-hdr:hover { background: rgba(255,255,255,0.08); }
     .section-hdr-left { display: flex; align-items: center; gap: 0.65rem; }
     .section-ico { font-size: 1.1rem; line-height: 1; }
+    .section-hdr-left { min-width: 0; }
+    .section-summary {
+      font-size: 0.82rem; color: rgba(255,255,255,0.45); margin-left: 0.4rem;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+    }
     .section-lbl { font-weight: 600; font-size: 1rem; color: rgba(255,255,255,0.9); letter-spacing: 0.01em; }
     .section-chevron {
       font-size: 0.65rem; color: rgba(255,255,255,0.35);
@@ -906,7 +911,22 @@ export class RepairFormComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   protected appVersion = APP_VERSION;
 
-  sectionsOpen = { session: true, item: true, visitor: true, repairer: true, pat: true, outcome: true };
+  sectionsOpen = { session: true, item: true, visitor: false, repairer: false, pat: false, outcome: true };
+
+  /** Short summaries shown in the Visitor / Repairer / PAT headers while those sections are closed. */
+  get visitorSummary(): string {
+    const v = this.repairForm?.value || {};
+    return [v.owner, v.telephone].filter(Boolean).join(' · ');
+  }
+  get repairerSummary(): string {
+    const lead = this.repairForm?.get('repairer')?.value;
+    return [lead, ...(this.secondaryRepairers || [])].filter(Boolean).join(', ');
+  }
+  get patSummary(): string {
+    const v = this.repairForm?.value || {};
+    const result = v.patResult === 'Pass' ? '✅ Passed' : v.patResult === 'Fail' ? '⛔ Failed' : '';
+    return [result, v.patTester].filter(Boolean).join(' · ');
+  }
 
   get isElectrical(): boolean { return isElectricalCategory(this.repairForm.get('category')?.value); }
 
