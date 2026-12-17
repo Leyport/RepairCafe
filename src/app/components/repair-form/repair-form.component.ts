@@ -100,7 +100,15 @@ interface ImageResult {
 
               <div class="form-group">
                 <label>Category</label>
-                <div class="category-picker">
+                <!-- Once a category is chosen the picker folds away to just that choice -->
+                <div class="category-chosen" *ngIf="selectedCategory && !showCategoryPicker">
+                  <button type="button" class="cat-btn selected" (click)="showCategoryPicker = true" title="Change category">
+                    <span class="cat-emoji">{{ selectedCategory.emoji }}</span>
+                    <span class="cat-label">{{ selectedCategory.label }}</span>
+                  </button>
+                  <button type="button" class="ai-hint-link" (click)="showCategoryPicker = true">Change category</button>
+                </div>
+                <div class="category-picker" *ngIf="!selectedCategory || showCategoryPicker">
                   <button *ngFor="let cat of categories" type="button"
                     class="cat-btn"
                     [class.selected]="repairForm.get('category')?.value === cat.value"
@@ -178,9 +186,16 @@ interface ImageResult {
                 </div>
               </div>
 
-              <!-- Photos -->
+              <!-- Photos (hidden until opened; [hidden] keeps the camera input alive) -->
+              <div class="item-details-box">
+                <button type="button" class="item-details-toggle" (click)="showPhotos = !showPhotos"
+                        [attr.aria-expanded]="showPhotos">
+                  <span class="section-chevron" [class.open]="showPhotos">▼</span>
+                  <span class="item-details-title">Photos</span>
+                  <span class="item-details-summary" *ngIf="!showPhotos">{{ photosSummary }}</span>
+                </button>
+                <div class="item-details-body" [hidden]="!showPhotos">
               <div class="form-group">
-                <label>Photos</label>
                 <div class="photo-upload-zone">
                   <input type="file" #cameraInput (change)="onFileSelected($event)" accept="image/*" capture="environment" style="display:none">
                   <button type="button" class="drop-zone" [class.disabled]="isUploading" [disabled]="isUploading" (click)="onTakePhotoClick()">
@@ -270,8 +285,10 @@ interface ImageResult {
                     <button type="button" class="btn-remove" (click)="removeSelectedFile(i)" title="Remove photo" *ngIf="file.status !== 'uploading'">×</button>
                   </div>
                 </div>
-                <div *ngIf="uploadError" class="error-banner">{{ uploadError }}</div>
               </div>
+                </div>
+              </div>
+              <div *ngIf="uploadError" class="error-banner">{{ uploadError }}</div>
 
               <!-- Repair Videos (hidden for now — set showRepairVideos = true to bring back) -->
               <div class="form-group yt-section" *ngIf="showRepairVideos">
@@ -456,7 +473,7 @@ interface ImageResult {
           <!-- ── OUTCOME ── -->
           <div class="form-section">
             <button type="button" class="section-hdr" (click)="toggleSection('outcome')">
-              <span class="section-hdr-left"><span class="section-ico">✅</span><span class="section-lbl">Outcome</span></span>
+              <span class="section-hdr-left"><span class="section-ico">✅</span><span class="section-lbl">Outcome</span><span class="section-summary" *ngIf="!sectionsOpen.outcome && outcomeSummary">{{ outcomeSummary }}</span></span>
               <span class="section-chevron" [class.open]="sectionsOpen.outcome">▼</span>
             </button>
             <div class="section-body" *ngIf="sectionsOpen.outcome">
@@ -843,6 +860,7 @@ interface ImageResult {
     .img-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     /* Item details grid */
+    .category-chosen { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .item-details-box {
       border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
       margin-bottom: 1.5rem; background: rgba(255,255,255,0.02);
@@ -911,7 +929,24 @@ export class RepairFormComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   protected appVersion = APP_VERSION;
 
-  sectionsOpen = { session: true, item: true, visitor: false, repairer: false, pat: false, outcome: true };
+  sectionsOpen = { session: true, item: true, visitor: false, repairer: false, pat: false, outcome: false };
+
+  /** Photos area inside the Item section — collapsed when the form opens. */
+  showPhotos = false;
+
+  get photosSummary(): string {
+    const saved = this.existingPhotos?.length || 0;
+    const waiting = this.selectedFiles?.filter(f => f.status !== 'success').length || 0;
+    const total = saved + (this.selectedFiles?.length || 0);
+    if (!total) return 'none yet — take, choose or search for photos';
+    const base = total === 1 ? '1 photo' : `${total} photos`;
+    return waiting ? `${base} (${waiting} not saved yet)` : base;
+  }
+
+  get outcomeSummary(): string {
+    const v: string = this.repairForm?.get('status')?.value || '';
+    return v.replace('|', ' · ');
+  }
 
   /** Short summaries shown in the Visitor / Repairer / PAT headers while those sections are closed. */
   get visitorSummary(): string {
@@ -1534,9 +1569,18 @@ export class RepairFormComponent implements OnInit, OnDestroy {
     return false;
   }
 
+  /** True while the volunteer is changing an already-chosen category. */
+  showCategoryPicker = false;
+
+  get selectedCategory() {
+    const v = this.repairForm?.get('category')?.value;
+    return v ? this.categories.find(c => c.value === v) : undefined;
+  }
+
   selectCategory(value: string) {
     const current = this.repairForm.get('category')?.value;
     this.repairForm.patchValue({ category: current === value ? '' : value });
+    this.showCategoryPicker = false;
   }
 
   onCancel() {
