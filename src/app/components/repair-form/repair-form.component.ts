@@ -521,6 +521,10 @@ interface ImageResult {
             <div class="form-actions">
               <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="isUploading || !hasChanges"
                       [title]="hasChanges ? 'Discard your changes' : 'Nothing to cancel yet'">Cancel</button>
+              <button *ngIf="isEdit && editItemId" type="button" class="btn-ai-item" (click)="goToAI()" [disabled]="isUploading"
+                      title="Get repair ideas from the AI (saves any changes first)">
+                🤖 Ask AI
+              </button>
               <button *ngIf="isEdit && editItemId" type="button" class="btn-complete-item" (click)="goToComplete()" [disabled]="isUploading">
                 ✓ Complete
               </button>
@@ -895,6 +899,13 @@ interface ImageResult {
     .btn-submit { background: linear-gradient(135deg, var(--primary-color), var(--accent-color)); color: white; }
     .btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,242,255,0.3); }
     .btn-submit:disabled { opacity: 0.3; cursor: not-allowed; filter: grayscale(1); }
+    .btn-ai-item {
+      flex: 1; padding: 1rem; border-radius: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; border: 1px solid rgba(155,89,182,0.5); background: rgba(155,89,182,0.12); color: #c39bd3;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .btn-ai-item:hover:not(:disabled) { background: rgba(155,89,182,0.25); border-color: #c39bd3; transform: translateY(-2px); }
+    .btn-ai-item:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-complete-item {
       flex: 1; padding: 1rem; border-radius: 12px; font-weight: 600; cursor: pointer;
       transition: all 0.2s; border: 1px solid rgba(40,180,99,0.5); background: rgba(40,180,99,0.12); color: #58d68d;

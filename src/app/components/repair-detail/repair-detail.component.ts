@@ -109,6 +109,10 @@ import { getOutcome, getStage, isDone, statusClass, statusLabel } from '../../mo
             </svg>
             {{ isCompleted ? 'Change Outcome' : 'Complete' }}
           </button>
+          <button class="btn-ai" (click)="onAskAI()" title="Get repair ideas from the AI">
+            <span aria-hidden="true">🤖</span>
+            Ask AI
+          </button>
           <button class="btn-delete" (click)="onDelete()">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"></polyline>
@@ -296,7 +300,7 @@ import { getOutcome, getStage, isDone, statusClass, statusLabel } from '../../mo
       padding-top: 2rem;
       border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .btn-edit, .btn-complete, .btn-delete {
+    .btn-edit, .btn-complete, .btn-ai, .btn-delete {
       flex: 1;
       display: flex;
       align-items: center;
@@ -320,6 +324,12 @@ import { getOutcome, getStage, isDone, statusClass, statusLabel } from '../../mo
       border: 1px solid rgba(40, 180, 99, 0.3);
     }
     .btn-complete:hover { background: rgba(40, 180, 99, 0.25); transform: translateY(-2px); }
+    .btn-ai {
+      background: rgba(155, 89, 182, 0.12);
+      color: #c39bd3;
+      border: 1px solid rgba(155, 89, 182, 0.35);
+    }
+    .btn-ai:hover { background: rgba(155, 89, 182, 0.25); transform: translateY(-2px); }
     .btn-delete {
       background: rgba(255, 68, 68, 0.1);
       color: #ff4444;
@@ -393,6 +403,12 @@ export class RepairDetailComponent implements OnInit {
     if (!this.item?.id) return;
     const outcome = getOutcome(this.item);
     await this.repairService.updateRepairItem(this.item.id, outcome ? { status: 'Collected', outcome } : { status: 'Collected' });
+  }
+
+  onAskAI() {
+    if (this.item?.id) {
+      this.router.navigate(['/investigate', this.item.id]);
+    }
   }
 
   onComplete() {
